@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Wanda">
+<meta name="theme-color" content="#2d6a4f">
+<meta name="description" content="Wanda — your family, close">
+<title>Wanda</title>
+
+<!-- PWA Manifest injected inline -->
+<script>
+const manifestData = {
+  name: "Wanda",
+  short_name: "Wanda",
+  description: "Your family, close",
+  start_url: ".",
+  display: "standalone",
+  background_color: "#2d6a4f",
+  theme_color: "#2d6a4f",
+  orientation: "portrait",
+  icons: [
+    { src: "", sizes: "192x192", type: "image/png" },
+    { src: "", sizes: "512x512", type: "image/png" }
+  ]
+};
+
+function generateIcon(size) {
+  const canvas = document.createElement('canvas');
+  canvas.width = size; canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  const r = size * 0.2;
+  ctx.beginPath();
+  ctx.moveTo(r, 0); ctx.lineTo(size - r, 0);
+  ctx.quadraticCurveTo(size, 0, size, r);
+  ctx.lineTo(size, size - r);
+  ctx.quadraticCurveTo(size, size, size - r, size);
+  ctx.lineTo(r, size); ctx.quadraticCurveTo(0, size, 0, size - r);
+  ctx.lineTo(0, r); ctx.quadraticCurveTo(0, 0, r, 0);
+  ctx.closePath();
+  ctx.fillStyle = '#2d6a4f';
+  ctx.fill();
+
+  // Draw W
+  const s = size;
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = s * 0.073;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(s*0.225, s*0.3);
+  ctx.lineTo(s*0.35, s*0.7);
+  ctx.lineTo(s*0.5, s*0.465);
+  ctx.lineTo(s*0.65, s*0.7);
+  ctx.lineTo(s*0.775, s*0.3);
+  ctx.stroke();
+
+  return canvas.toDataURL('image/png');
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  const icon192 = generateIcon(192);
+  const icon512 = generateIcon(512);
+  manifestData.icons[0].src = icon192;
+  manifestData.icons[1].src = icon512;
+
+  // Apple touch icon
+  const appleLink = document.createElement('link');
+  appleLink.rel = 'apple-touch-icon';
+  appleLink.href = icon512;
+  document.head.appendChild(appleLink);
+
+  // Manifest blob
+  const blob = new Blob([JSON.stringify(manifestData)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('link');
+  link.rel = 'manifest'; link.href = url;
+  document.head.appendChild(link);
+
+  // Favicon
+  const favicon = document.createElement('link');
+  favicon.rel = 'icon'; favicon.href = icon192;
+  document.head.appendChild(favicon);
+});
+</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #f7f7f5; --surface: #ffffff; --border: #e8e8e4;
+    --text-primary: #1a1a18; --text-secondary: #8a8a82; --text-tertiary: #b8b8b0;
+    --accent: #2d6a4f; --accent-light: #e8f4ef;
+    --bubble-out: #2d6a4f; --bubble-in: #ffffff;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-top: env(safe-area-inset-top, 0px);
+  }
+  html, body { height: 100%; font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text-primary); -webkit-font-smoothing: antialiased; overflow: hidden; }
+  #app { display: flex; flex-direction: column; height: 100dvh; max-width: 430px; margin: 0 auto; background: var(--bg); position: relative; overflow: hidden; }
+
+  .screen { display: none; flex-direction: column; height: 100%; animation: fadeIn .18s ease; }
+  .screen.active { display: flex; }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+
+  /* SPLASH */
+  #screen-splash { justify-content:center; align-items:center; background:var(--surface); padding:48px 40px; }
+  .splash-logo { font-family:'DM Serif Display',serif; font-size:52px; letter-spacing:-1px; margin-bottom:6px; }
+  .splash-tagline { font-size:13px; color:var(--text-secondary); letter-spacing:.5px; margin-bottom:56px; }
+  .splash-form { width:100%; display:flex; flex-direction:column; gap:12px; }
+  .splash-form input { width:100%; padding:16px 18px; border:1.5px solid var(--border); border-radius:14px; font-family:'DM Sans',sans-serif; font-size:16px; color:var(--text-primary); background:var(--bg); outline:none; transition:border-color .15s; }
+  .splash-form input:focus { border-color:var(--accent); }
+  .splash-form input::placeholder { color:var(--text-tertiary); }
+  .btn-primary { width:100%; padding:16px; background:var(--accent); color:#fff; border:none; border-radius:14px; font-family:'DM Sans',sans-serif; font-size:15px; font-weight:600; cursor:pointer; letter-spacing:.2px; transition:opacity .15s,transform .1s; }
+  .btn-primary:active { opacity:.85; transform:scale(.98); }
+
+  /* TOPBAR */
+  .topbar { padding:calc(var(--safe-top) + 16px) 20px 14px; background:var(--surface); border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+  .topbar-title { font-family:'DM Serif Display',serif; font-size:28px; letter-spacing:-.5px; }
+  .icon-btn { width:38px; height:38px; border-radius:50%; background:var(--bg); border:1.5px solid var(--border); display:flex; align-items:center; justify-content:center; cursor:pointer; color:var(--text-primary); }
+  .icon-btn svg { width:18px; height:18px; }
+
+  /* CONVO LIST */
+  #screen-convos { background:var(--bg); }
+  .convo-list { flex:1; overflow-y:auto; padding:8px 0; }
+  .convo-item { display:flex; align-items:center; gap:14px; padding:13px 20px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  .convo-item:active { background:rgba(0,0,0,.03); }
+  .avatar { width:50px; height:50px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:20px; flex-shrink:0; }
+  .avatar.group { border-radius:16px; }
+  .convo-info { flex:1; min-width:0; }
+  .convo-name { font-weight:600; font-size:15px; margin-bottom:3px; }
+  .convo-preview { font-size:13px; color:var(--text-secondary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .convo-meta { display:flex; flex-direction:column; align-items:flex-end; gap:5px; }
+  .convo-time { font-size:11px; color:var(--text-tertiary); }
+  .badge { background:var(--accent); color:#fff; font-size:11px; font-weight:700; min-width:19px; height:19px; border-radius:10px; display:flex; align-items:center; justify-content:center; padding:0 5px; }
+  .section-label { font-size:11px; font-weight:600; letter-spacing:.8px; text-transform:uppercase; color:var(--text-tertiary); padding:16px 20px 6px; }
+
+  /* CHAT */
+  #screen-chat { background:var(--bg); }
+  .chat-topbar { padding:calc(var(--safe-top) + 10px) 16px 10px; background:var(--surface); border-bottom:1px solid var(--border); display:flex; align-items:center; gap:12px; }
+  .back-btn { width:34px; height:34px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:var(--accent); flex-shrink:0; }
+  .back-btn svg { width:22px; height:22px; }
+  .chat-topbar-info { flex:1; min-width:0; }
+  .chat-topbar-name { font-weight:600; font-size:16px; }
+  .chat-topbar-status { font-size:12px; color:var(--accent); }
+  .chat-topbar-avatar { width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0; }
+  .chat-topbar-avatar.group { border-radius:10px; }
+
+  /* MESSAGES */
+  .messages-area { flex:1; overflow-y:auto; padding:16px 16px 8px; display:flex; flex-direction:column; gap:2px; scroll-behavior:smooth; }
+  .msg-row { display:flex; flex-direction:column; margin-bottom:2px; }
+  .msg-row.out { align-items:flex-end; }
+  .msg-row.in { align-items:flex-start; }
+  .msg-sender-name { font-size:11px; font-weight:600; color:var(--text-secondary); margin-bottom:3px; padding:0 4px; margin-top:6px; }
+  .bubble { max-width:72%; padding:9px 13px; border-radius:18px; font-size:15px; line-height:1.45; word-break:break-word; }
+  .bubble.out { background:var(--bubble-out); color:#fff; border-bottom-right-radius:4px; }
+  .bubble.in { background:var(--bubble-in); color:var(--text-primary); border-bottom-left-radius:4px; box-shadow:0 1px 3px rgba(0,0,0,.06); }
+  .bubble-time { font-size:10px; opacity:.55; margin-top:3px; display:block; }
+  .bubble.out .bubble-time { text-align:right; }
+  .bubble.img-bubble { padding:4px; }
+  .bubble.img-bubble img { width:200px; height:150px; object-fit:cover; border-radius:14px; display:block; }
+
+  /* INPUT */
+  .input-bar { padding:10px 12px calc(var(--safe-bottom) + 10px); background:var(--surface); border-top:1px solid var(--border); display:flex; align-items:flex-end; gap:8px; }
+  .input-action-btn { width:36px; height:36px; border-radius:50%; border:none; background:transparent; color:var(--text-secondary); display:flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0; }
+  .input-action-btn svg { width:22px; height:22px; }
+  .input-field-wrap { flex:1; background:var(--bg); border:1.5px solid var(--border); border-radius:20px; padding:8px 14px; display:flex; align-items:flex-end; transition:border-color .15s; }
+  .input-field-wrap:focus-within { border-color:var(--accent); }
+  #msg-input { flex:1; border:none; background:transparent; font-family:'DM Sans',sans-serif; font-size:15px; color:var(--text-primary); outline:none; resize:none; max-height:100px; line-height:1.4; }
+  #msg-input::placeholder { color:var(--text-tertiary); }
+  .send-btn { width:36px; height:36px; border-radius:50%; background:var(--accent); border:none; display:flex; align-items:center; justify-content:center; cursor:pointer; transition:transform .1s; flex-shrink:0; color:#fff; }
+  .send-btn:active { transform:scale(.9); }
+  .send-btn svg { width:18px; height:18px; }
+
+  .photo-preview { display:none; padding:8px 12px 0; background:var(--surface); position:relative; }
+  .photo-preview.visible { display:block; }
+  .photo-preview img { width:80px; height:80px; object-fit:cover; border-radius:10px; }
+  .photo-preview-remove { position:absolute; top:4px; left:84px; width:22px; height:22px; border-radius:50%; background:#333; color:#fff; border:none; font-size:14px; display:flex; align-items:center; justify-content:center; cursor:pointer; }
+  #file-input { display:none; }
+
+  /* MODAL */
+  .modal-overlay { display:none; position:absolute; inset:0; background:rgba(0,0,0,.35); backdrop-filter:blur(4px); z-index:100; align-items:flex-end; }
+  .modal-overlay.open { display:flex; animation:slideUp .2s ease; }
+  @keyframes slideUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:none} }
+  .modal-sheet { width:100%; background:var(--surface); border-radius:20px 20px 0 0; padding:20px 20px calc(var(--safe-bottom) + 24px); }
+  .modal-handle { width:36px; height:4px; background:var(--border); border-radius:2px; margin:0 auto 20px; }
+  .modal-title { font-family:'DM Serif Display',serif; font-size:22px; margin-bottom:6px; }
+  .modal-subtitle { font-size:13px; color:var(--text-secondary); margin-bottom:16px; line-height:1.5; }
+  .modal-input { width:100%; padding:13px 16px; border:1.5px solid var(--border); border-radius:12px; font-family:'DM Sans',sans-serif; font-size:15px; background:var(--bg); color:var(--text-primary); outline:none; margin-bottom:10px; }
+  .modal-input:focus { border-color:var(--accent); }
+  .modal-actions { display:flex; gap:10px; margin-top:4px; }
+  .btn-secondary { flex:1; padding:13px; border:1.5px solid var(--border); border-radius:12px; background:transparent; font-family:'DM Sans',sans-serif; font-size:14px; color:var(--text-secondary); cursor:pointer; }
+
+  /* TYPING */
+  .typing-row { display:flex; align-items:flex-start; margin-bottom:6px; }
+  .typing-indicator { display:flex; gap:4px; align-items:center; padding:10px 14px; background:var(--bubble-in); border-radius:18px; border-bottom-left-radius:4px; box-shadow:0 1px 3px rgba(0,0,0,.06); }
+  .typing-dot { width:7px; height:7px; border-radius:50%; background:var(--text-tertiary); animation:typingBounce 1.2s infinite; }
+  .typing-dot:nth-child(2){animation-delay:.2s} .typing-dot:nth-child(3){animation-delay:.4s}
+  @keyframes typingBounce { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-5px)} }
+
+  .empty-state { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; color:var(--text-tertiary); padding:40px; text-align:center; }
+  .empty-state .big-emoji { font-size:48px; }
+  .empty-state p { font-size:14px; line-height:1.6; }
+
+  /* INSTALL BANNER */
+  .install-banner { background:var(--accent); color:#fff; font-size:13px; padding:10px 16px; display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .install-banner span { flex:1; line-height:1.4; }
+  .install-banner button { background:rgba(255,255,255,.2); border:1px solid rgba(255,255,255,.4); color:#fff; border-radius:8px; padding:6px 12px; font-size:12px; font-weight:600; cursor:pointer; white-space:nowrap; font-family:'DM Sans',sans-serif; }
+  .install-banner .dismiss { background:transparent; border:none; color:rgba(255,255,255,.6); font-size:18px; cursor:pointer; padding:0 4px; }
+
+  ::-webkit-scrollbar { width:0; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- SPLASH -->
+  <div id="screen-splash" class="screen active">
+    <div class="splash-logo">Wanda</div>
+    <div class="splash-tagline">your family, close</div>
+    <div class="splash-form">
+      <input type="text" id="user-name-input" placeholder="Your name" maxlength="30" autocomplete="off">
+      <input type="text" id="user-emoji-input" placeholder="Pick an emoji 🌙" maxlength="4">
+      <button class="btn-primary" onclick="enterApp()">Continue →</button>
+    </div>
+  </div>
+
+  <!-- CONVERSATIONS -->
+  <div id="screen-convos" class="screen">
+    <div id="install-banner" class="install-banner" style="display:none">
+      <span>Add Wanda to your home screen for the full app experience</span>
+      <button onclick="triggerInstall()">Add</button>
+      <button class="dismiss" onclick="document.getElementById('install-banner').style.display='none'">×</button>
+    </div>
+    <div class="topbar">
+      <div class="topbar-title">Wanda</div>
+      <div class="topbar-actions">
+        <div class="icon-btn" onclick="openNewChatModal()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+        </div>
+      </div>
+    </div>
+    <div class="convo-list" id="convo-list">
+      <div class="empty-state">
+        <div class="big-emoji">💬</div>
+        <p>No conversations yet.<br>Tap + to create one.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHAT -->
+  <div id="screen-chat" class="screen">
+    <div class="chat-topbar">
+      <div class="back-btn" onclick="goBack()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg>
+      </div>
+      <div id="chat-avatar" class="chat-topbar-avatar"></div>
+      <div class="chat-topbar-info">
+        <div class="chat-topbar-name" id="chat-name">—</div>
+        <div class="chat-topbar-status" id="chat-status"></div>
+      </div>
+    </div>
+    <div class="messages-area" id="messages-area">
+      <div class="empty-state"><div class="big-emoji">🌿</div><p>Say something ❤️</p></div>
+    </div>
+    <div class="photo-preview" id="photo-preview">
+      <img id="preview-img" src="" alt="">
+      <button class="photo-preview-remove" onclick="removePhoto()">×</button>
+    </div>
+    <div class="input-bar">
+      <button class="input-action-btn" onclick="document.getElementById('file-input').click()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+      </button>
+      <div class="input-field-wrap">
+        <textarea id="msg-input" placeholder="Message…" rows="1" oninput="autoResize(this);toggleSend()"></textarea>
+      </div>
+      <button class="send-btn" id="send-btn" onclick="sendMessage()">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+      </button>
+    </div>
+    <input type="file" id="file-input" accept="image/*" onchange="handlePhoto(event)">
+  </div>
+
+  <!-- MODAL -->
+  <div class="modal-overlay" id="modal-new-chat" onclick="closeModal(event)">
+    <div class="modal-sheet">
+      <div class="modal-handle"></div>
+      <div class="modal-title">New Conversation</div>
+      <div class="modal-subtitle">Share the Chat ID with family so they can join the same room.</div>
+      <input class="modal-input" id="new-chat-name" placeholder="Chat name (e.g. Family, Mama…)">
+      <input class="modal-input" id="new-chat-id" placeholder="Chat ID — e.g. hassan-family-2025">
+      <div class="modal-actions">
+        <button class="btn-secondary" onclick="document.getElementById('modal-new-chat').classList.remove('open')">Cancel</button>
+        <button class="btn-primary" style="flex:1" onclick="createOrJoinChat()">Join / Create →</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getDatabase, ref, push, onChildAdded, set, serverTimestamp, query, orderByChild, limitToLast } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAFQKLvjhidU0jIXKXp0q4mqYVHleJOA5g",
+  authDomain: "wanda-d9a6a.firebaseapp.com",
+  projectId: "wanda-d9a6a",
+  storageBucket: "wanda-d9a6a.firebasestorage.app",
+  messagingSenderId: "554278684318",
+  appId: "1:554278684318:web:b3287cfc1726d4ff819d8f",
+  databaseURL: "https://wanda-d9a6a-default-rtdb.firebaseio.com"
+};
+
+const fbApp = initializeApp(firebaseConfig);
+const db = getDatabase(fbApp);
+
+const COLORS = ['#8ecae6','#a8dadc','#f4a261','#e76f51','#95d5b2','#b7b5e4','#ffd6a5','#caffbf'];
+const EMOJIS = ['🏡','🌸','☕','🌙','🌿','🍊','🐚','🫐','🌾','🦋'];
+
+let currentUser = { name:'', emoji:'🌿' };
+let myChats = [];
+let currentChatId = null;
+let messagesListener = null;
+let pendingPhoto = null;
+let deferredInstallPrompt = null;
+
+// PWA install prompt
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  document.getElementById('install-banner').style.display = 'flex';
+});
+
+window.triggerInstall = async () => {
+  if (!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+  document.getElementById('install-banner').style.display = 'none';
+};
+
+// Init
+const savedUser = localStorage.getItem('wanda_user_v2');
+if (savedUser) {
+  currentUser = JSON.parse(savedUser);
+  myChats = JSON.parse(localStorage.getItem('wanda_chats_v2') || '[]');
+  showScreen('convos');
+  renderConvoList();
+  myChats.forEach(c => watchChatPreview(c.id));
+}
+
+window.enterApp = () => {
+  const name = document.getElementById('user-name-input').value.trim();
+  const emoji = document.getElementById('user-emoji-input').value.trim() || '🌿';
+  if (!name) { document.getElementById('user-name-input').focus(); return; }
+  currentUser = { name, emoji };
+  localStorage.setItem('wanda_user_v2', JSON.stringify(currentUser));
+  myChats = JSON.parse(localStorage.getItem('wanda_chats_v2') || '[]');
+  showScreen('convos');
+  renderConvoList();
+  myChats.forEach(c => watchChatPreview(c.id));
+};
+
+function watchChatPreview(chatId) {
+  const msgsRef = query(ref(db, `chats/${chatId}/messages`), orderByChild('timestamp'), limitToLast(1));
+  onChildAdded(msgsRef, (snap) => {
+    const msg = snap.val();
+    const idx = myChats.findIndex(c => c.id === chatId);
+    if (idx === -1) return;
+    myChats[idx].lastMsg = msg.type === 'image' ? '📷 Photo' : (msg.text || '');
+    myChats[idx].lastTime = fmtTime(msg.timestamp);
+    if (currentChatId !== chatId) myChats[idx].unread = (myChats[idx].unread || 0) + 1;
+    saveChats();
+    renderConvoList();
+  });
+}
+
+function renderConvoList() {
+  const list = document.getElementById('convo-list');
+  if (!myChats.length) {
+    list.innerHTML = `<div class="empty-state"><div class="big-emoji">💬</div><p>No conversations yet.<br>Tap + to create one.</p></div>`;
+    return;
+  }
+  list.innerHTML = myChats.map(c => `
+    <div class="convo-item" onclick="openChat('${c.id}','${esc(c.name)}','${c.emoji}','${c.color}')">
+      <div class="avatar ${c.type==='group'?'group':''}" style="background:${c.color}">${c.emoji}</div>
+      <div class="convo-info">
+        <div class="convo-name">${escHtml(c.name)}</div>
+        <div class="convo-preview">${escHtml(c.lastMsg || 'Tap to open')}</div>
+      </div>
+      <div class="convo-meta">
+        <div class="convo-time">${c.lastTime||''}</div>
+        ${c.unread ? `<div class="badge">${c.unread}</div>` : ''}
+      </div>
+    </div>`).join('');
+}
+
+window.openNewChatModal = () => {
+  document.getElementById('new-chat-name').value = '';
+  document.getElementById('new-chat-id').value = '';
+  document.getElementById('modal-new-chat').classList.add('open');
+};
+
+window.createOrJoinChat = () => {
+  const name = document.getElementById('new-chat-name').value.trim();
+  const id = document.getElementById('new-chat-id').value.trim().toLowerCase().replace(/\s+/g,'-');
+  if (!name || !id) return;
+  if (!myChats.find(c => c.id === id)) {
+    const chat = {
+      id, name, type: 'group',
+      emoji: EMOJIS[myChats.length % EMOJIS.length],
+      color: COLORS[myChats.length % COLORS.length],
+      unread: 0, lastMsg: '', lastTime: ''
+    };
+    myChats.unshift(chat);
+    saveChats();
+    set(ref(db, `chats/${id}/info`), { name, createdBy: currentUser.name, createdAt: serverTimestamp() });
+    watchChatPreview(id);
+  }
+  document.getElementById('modal-new-chat').classList.remove('open');
+  renderConvoList();
+  const c = myChats.find(x => x.id === id);
+  if (c) openChat(c.id, c.name, c.emoji, c.color);
+};
+
+window.openChat = (chatId, chatName, chatEmoji, chatColor) => {
+  currentChatId = chatId;
+  const idx = myChats.findIndex(c => c.id === chatId);
+  if (idx !== -1) { myChats[idx].unread = 0; saveChats(); }
+
+  document.getElementById('chat-name').textContent = chatName;
+  document.getElementById('chat-status').textContent = 'live · syncing in real time';
+  const av = document.getElementById('chat-avatar');
+  av.textContent = chatEmoji; av.style.background = chatColor;
+  av.className = 'chat-topbar-avatar group';
+
+  const area = document.getElementById('messages-area');
+  area.innerHTML = `<div class="empty-state"><div class="big-emoji">🌿</div><p>Say something ❤️</p></div>`;
+
+  showScreen('chat');
+  if (messagesListener) messagesListener();
+
+  const msgsRef = query(ref(db, `chats/${chatId}/messages`), orderByChild('timestamp'), limitToLast(100));
+  const seen = new Set();
+  messagesListener = onChildAdded(msgsRef, (snap) => {
+    if (seen.has(snap.key)) return;
+    seen.add(snap.key);
+    const msg = snap.val();
+    const empty = area.querySelector('.empty-state');
+    if (empty) empty.remove();
+    const isOut = msg.sender === currentUser.name;
+    const row = document.createElement('div');
+    row.className = `msg-row ${isOut ? 'out' : 'in'}`;
+    if (!isOut) {
+      const sn = document.createElement('div');
+      sn.className = 'msg-sender-name';
+      sn.textContent = msg.sender;
+      row.appendChild(sn);
+    }
+    const bubble = document.createElement('div');
+    if (msg.type === 'image') {
+      bubble.className = `bubble ${isOut?'out':'in'} img-bubble`;
+      bubble.innerHTML = `<img src="${msg.src}" alt="photo"><span class="bubble-time">${fmtTime(msg.timestamp)}</span>`;
+    } else {
+      bubble.className = `bubble ${isOut?'out':'in'}`;
+      bubble.innerHTML = `${escHtml(msg.text)}<span class="bubble-time">${fmtTime(msg.timestamp)}</span>`;
+    }
+    row.appendChild(bubble);
+    area.appendChild(row);
+    if (currentChatId === chatId) area.scrollTop = area.scrollHeight;
+  });
+};
+
+window.sendMessage = () => {
+  if (!currentChatId) return;
+  const input = document.getElementById('msg-input');
+  const text = input.value.trim();
+  if (pendingPhoto) {
+    push(ref(db, `chats/${currentChatId}/messages`), { sender: currentUser.name, emoji: currentUser.emoji, type: 'image', src: pendingPhoto, timestamp: serverTimestamp() });
+    removePhoto();
+  }
+  if (text) {
+    push(ref(db, `chats/${currentChatId}/messages`), { sender: currentUser.name, emoji: currentUser.emoji, type: 'text', text, timestamp: serverTimestamp() });
+    input.value = ''; input.style.height = '';
+  }
+  toggleSend();
+};
+
+window.handlePhoto = (e) => {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const max = 800; let w = img.width, h = img.height;
+      if (w > max) { h = h*max/w; w = max; }
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      pendingPhoto = canvas.toDataURL('image/jpeg', 0.7);
+      document.getElementById('preview-img').src = pendingPhoto;
+      document.getElementById('photo-preview').classList.add('visible');
+      toggleSend();
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+  e.target.value = '';
+};
+
+window.removePhoto = () => {
+  pendingPhoto = null;
+  document.getElementById('photo-preview').classList.remove('visible');
+  document.getElementById('preview-img').src = '';
+  toggleSend();
+};
+
+window.goBack = () => {
+  if (messagesListener) { messagesListener(); messagesListener = null; }
+  currentChatId = null;
+  renderConvoList();
+  showScreen('convos');
+};
+
+window.closeModal = (e) => { if (e.target.id==='modal-new-chat') document.getElementById('modal-new-chat').classList.remove('open'); };
+window.autoResize = (el) => { el.style.height='auto'; el.style.height=Math.min(el.scrollHeight,100)+'px'; };
+window.toggleSend = () => { document.getElementById('send-btn').style.opacity = (document.getElementById('msg-input').value.trim()||pendingPhoto)?'1':'0.4'; };
+
+function showScreen(n) { document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active')); document.getElementById(`screen-${n}`).classList.add('active'); }
+function saveChats() { localStorage.setItem('wanda_chats_v2', JSON.stringify(myChats)); }
+function fmtTime(ts) { if(!ts) return ''; const d=new Date(ts); let h=d.getHours(),m=d.getMinutes(); const ap=h>=12?'PM':'AM'; h=h%12||12; return `${h}:${String(m).padStart(2,'0')} ${ap}`; }
+function escHtml(t='') { return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>'); }
+function esc(t='') { return String(t).replace(/'/g,"\\'"); }
+
+document.addEventListener('keydown', (e) => {
+  if (e.key==='Enter' && !e.shiftKey && document.getElementById('screen-chat').classList.contains('active')) {
+    e.preventDefault(); sendMessage();
+  }
+});
+</script>
+</body>
+</html>
